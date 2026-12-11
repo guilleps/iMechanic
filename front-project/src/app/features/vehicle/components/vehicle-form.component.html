@@ -1,0 +1,108 @@
+<form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4" novalidate>
+  @if (error(); as message) {
+    <app-alert>{{ message }}</app-alert>
+  }
+  <div class="grid gap-4 sm:grid-cols-2">
+    <app-form-field label="Placa" for="vehiclePlate" [control]="form.controls.plate">
+      <input
+        id="vehiclePlate"
+        class="input font-mono uppercase"
+        formControlName="plate"
+        placeholder="ABC-123"
+        autocomplete="off"
+      />
+    </app-form-field>
+    <app-form-field label="Tipo" for="vehicleType" [control]="form.controls.type">
+      <select id="vehicleType" class="input" formControlName="type">
+        @for (type of types; track type) {
+          <option [value]="type">{{ typeLabels[type] }}</option>
+        }
+      </select>
+    </app-form-field>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <app-form-field label="Marca" for="vehicleBrand" [control]="form.controls.brandId">
+      <select id="vehicleBrand" class="input" formControlName="brandId" (change)="onBrandChange()">
+        <option value="" disabled>
+          {{ brands.isLoading() ? 'Cargando marcas...' : 'Elige la marca' }}
+        </option>
+        @if (brands.hasValue()) {
+          @for (brand of brands.value(); track brand.id) {
+            <option [value]="'' + brand.id">{{ brand.name }}</option>
+          }
+        }
+        <option [value]="other">Otra (escribir)</option>
+      </select>
+    </app-form-field>
+    @if (isOtherBrand()) {
+      <app-form-field
+        label="Nombre de la marca"
+        for="vehicleBrandName"
+        [control]="form.controls.brandName"
+      >
+        <input id="vehicleBrandName" class="input" formControlName="brandName" />
+      </app-form-field>
+    } @else {
+      <app-form-field label="Modelo" for="vehicleModel" [control]="form.controls.modelId">
+        <select id="vehicleModel" class="input" formControlName="modelId">
+          <option value="" disabled>
+            {{
+              catalogBrandId() === null
+                ? 'Elige primero la marca'
+                : models.isLoading()
+                  ? 'Cargando modelos...'
+                  : 'Elige el modelo'
+            }}
+          </option>
+          @if (models.hasValue()) {
+            @for (model of models.value(); track model.id) {
+              <option [value]="'' + model.id">{{ model.name }}</option>
+            }
+          }
+          @if (catalogBrandId() !== null) {
+            <option [value]="other">Otro (escribir)</option>
+          }
+        </select>
+      </app-form-field>
+    }
+  </div>
+
+  @if (isOtherModel()) {
+    <app-form-field
+      label="Nombre del modelo"
+      for="vehicleModelName"
+      [control]="form.controls.modelName"
+    >
+      <input id="vehicleModelName" class="input" formControlName="modelName" />
+    </app-form-field>
+  }
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <app-form-field label="Año" for="vehicleYear" [control]="form.controls.year" [optional]="true">
+      <input
+        id="vehicleYear"
+        type="number"
+        min="1950"
+        max="2100"
+        class="input"
+        formControlName="year"
+      />
+    </app-form-field>
+    <app-form-field
+      label="Color"
+      for="vehicleColor"
+      [control]="form.controls.color"
+      [optional]="true"
+    >
+      <input id="vehicleColor" class="input" formControlName="color" />
+    </app-form-field>
+  </div>
+
+  <div class="flex justify-end gap-2 pt-2">
+    <button type="button" class="btn btn-secondary" (click)="cancelled.emit()">Cancelar</button>
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+      {{ saving() ? 'Guardando...' : submitLabel() }}
+    </button>
+  </div>
+</form>

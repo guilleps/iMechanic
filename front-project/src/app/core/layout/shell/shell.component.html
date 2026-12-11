@@ -1,0 +1,84 @@
+<!-- Barra superior (móvil) -->
+<header
+  class="sticky top-0 z-30 flex items-center justify-between bg-brand-yellow px-4 py-3 shadow-sm lg:hidden print:hidden"
+>
+  <a [routerLink]="auth.homeUrl()" aria-label="Ir al inicio">
+    <img src="img/logo.png" alt="iMechanic" class="h-6" />
+  </a>
+  <button
+    type="button"
+    class="cursor-pointer rounded-lg p-2 text-ink hover:bg-black/10"
+    [attr.aria-expanded]="menuOpen()"
+    aria-controls="app-sidebar"
+    aria-label="Abrir menú"
+    (click)="toggleMenu()"
+  >
+    <app-icon [name]="menuOpen() ? 'x' : 'menu'" size="size-6" />
+  </button>
+</header>
+
+@if (menuOpen()) {
+  <div class="fixed inset-0 z-30 bg-black/40 lg:hidden" (click)="menuOpen.set(false)"></div>
+}
+
+<!-- Menú lateral -->
+<aside
+  id="app-sidebar"
+  class="fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-brand-yellow px-5 py-6 transition-transform duration-200 lg:translate-x-0 print:hidden"
+  [class.-translate-x-full]="!menuOpen()"
+>
+  <a [routerLink]="auth.homeUrl()" class="mx-auto mb-6 block" aria-label="Ir al inicio">
+    <img src="img/logo.png" alt="iMechanic" class="h-7" />
+  </a>
+
+  @if (auth.user()?.profile?.workshopName; as workshopName) {
+    <p class="mb-5 truncate rounded-xl bg-white/60 px-4 py-2 text-center text-sm font-semibold">
+      {{ workshopName }}
+    </p>
+  }
+
+  <nav class="flex flex-1 flex-col gap-2 overflow-y-auto" aria-label="Menú principal">
+    @for (item of navItems(); track item.link) {
+      <a
+        [routerLink]="item.link"
+        routerLinkActive="bg-ink! text-white! hover:bg-ink!"
+        class="flex items-center gap-3 rounded-3xl bg-white px-5 py-2.5 font-semibold text-ink shadow-sm transition-colors hover:bg-gray-200"
+      >
+        <app-icon [name]="item.icon" />
+        {{ item.label }}
+      </a>
+    }
+  </nav>
+
+  <div class="mt-6 border-t border-black/10 pt-4">
+    <div class="mb-3 flex items-center gap-3">
+      <span
+        class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-red text-sm font-bold text-white"
+      >
+        {{ initials() }}
+      </span>
+      <div class="min-w-0">
+        <p class="truncate text-sm font-bold">{{ auth.fullName() }}</p>
+        <p class="truncate text-xs text-ink/70">{{ roleLabel() }} · {{ auth.user()?.email }}</p>
+      </div>
+    </div>
+    <button
+      type="button"
+      class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-3xl px-5 py-2 font-bold text-ink hover:bg-brand-red hover:text-white"
+      (click)="logout()"
+    >
+      <app-icon name="logout" />
+      Salir
+    </button>
+  </div>
+</aside>
+
+<!-- Contenido -->
+<div class="flex min-h-screen flex-col lg:pl-72 print:pl-0">
+  <main class="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8 print:p-0">
+    <router-outlet />
+  </main>
+  <footer class="py-4 text-center text-xs text-gray-500 print:hidden">
+    iMechanic © {{ year }}
+  </footer>
+</div>

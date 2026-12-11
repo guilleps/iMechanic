@@ -1,0 +1,83 @@
+<app-page-header title="Clientes" subtitle="Personas atendidas por tu taller.">
+  <a [routerLink]="urls.workshop.newCustomer" class="btn btn-primary">
+    <app-icon name="user-plus" size="size-4" /> Nuevo cliente
+  </a>
+</app-page-header>
+
+<div class="card mb-4 p-4">
+  <label class="relative block">
+    <span class="sr-only">Buscar cliente</span>
+    <app-icon
+      name="search"
+      size="size-4"
+      class="absolute top-1/2 left-3 -translate-y-1/2 text-gray-400"
+    />
+    <input
+      type="search"
+      class="input pl-9"
+      placeholder="Buscar por nombre, documento, teléfono o correo"
+      [value]="q()"
+      (input)="search($any($event.target).value)"
+    />
+  </label>
+</div>
+
+<section class="card overflow-hidden" [class.opacity-60]="customers.isLoading() && result()">
+  @if (result(); as data) {
+    @if (data.content.length === 0) {
+      <app-empty-state
+        icon="users"
+        [title]="q() ? 'No se encontraron clientes' : 'Aún no tienes clientes'"
+        message="Los clientes se registran aquí o al crear su primera orden."
+      />
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th class="hidden md:table-cell">Documento</th>
+              <th class="hidden md:table-cell">Teléfono</th>
+              <th class="hidden lg:table-cell">Correo</th>
+              <th>Cuenta</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (customer of data.content; track customer.id) {
+              <tr class="cursor-pointer" (click)="open(customer)">
+                <td>
+                  <a
+                    [routerLink]="urls.workshop.customer(customer.id)"
+                    class="font-semibold hover:underline"
+                    >{{ customer.fullName }}</a
+                  >
+                  <span class="block text-xs text-gray-500 md:hidden">{{
+                    customer.phone ?? customer.documentNumber ?? ''
+                  }}</span>
+                </td>
+                <td class="hidden md:table-cell">{{ customer.documentNumber ?? '—' }}</td>
+                <td class="hidden md:table-cell">{{ customer.phone ?? '—' }}</td>
+                <td class="hidden lg:table-cell">{{ customer.email ?? '—' }}</td>
+                <td>
+                  <app-badge [tone]="accountTone(customer.accountStatus)">{{
+                    accountLabel(customer.accountStatus)
+                  }}</app-badge>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination
+        [page]="data.page"
+        [totalPages]="data.totalPages"
+        [totalElements]="data.totalElements"
+        (pageChange)="page.set($event)"
+      />
+    }
+  } @else if (customers.error()) {
+    <app-error-state class="m-4" [error]="customers.error()" (retry)="customers.reload()" />
+  } @else {
+    <app-spinner />
+  }
+</section>

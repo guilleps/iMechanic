@@ -1,0 +1,77 @@
+<app-page-header title="Personal" subtitle="Atención y mecánicos de tu taller.">
+  <button type="button" class="btn btn-primary" (click)="inviting.set(true)">
+    <app-icon name="user-plus" size="size-4" /> Invitar persona
+  </button>
+</app-page-header>
+
+<div class="mb-4 flex flex-wrap gap-2">
+  @for (filter of filters; track filter.label) {
+    <button
+      type="button"
+      class="chip"
+      [class.chip-active]="role() === filter.role"
+      [attr.aria-pressed]="role() === filter.role"
+      (click)="role.set(filter.role)"
+    >
+      {{ filter.label }}
+    </button>
+  }
+</div>
+
+<section class="card overflow-hidden">
+  @if (staff.hasValue()) {
+    @if (staff.value().length === 0) {
+      <app-empty-state
+        icon="users"
+        title="Todavía no hay personal"
+        message="Invita a tu equipo: recibirán un correo para crear su contraseña."
+      />
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th class="hidden md:table-cell">Correo</th>
+              <th class="hidden lg:table-cell">Teléfono</th>
+              <th>Rol</th>
+              <th>Cuenta</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (member of staff.value(); track member.id) {
+              <tr class="cursor-pointer" (click)="open(member)">
+                <td>
+                  <a
+                    [routerLink]="urls.workshop.staffMember(member.id)"
+                    class="font-semibold hover:underline"
+                    >{{ member.fullName }}</a
+                  >
+                  <span class="block text-xs text-gray-500 md:hidden">{{ member.email }}</span>
+                </td>
+                <td class="hidden md:table-cell">{{ member.email }}</td>
+                <td class="hidden lg:table-cell">{{ member.phone ?? '—' }}</td>
+                <td>{{ member.role | label: roleLabels }}</td>
+                <td>
+                  <app-badge [tone]="statusTones[member.status]">{{
+                    member.status | label: statusLabels
+                  }}</app-badge>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else if (staff.error()) {
+    <app-error-state class="m-4" [error]="staff.error()" (retry)="staff.reload()" />
+  } @else {
+    <app-spinner />
+  }
+</section>
+
+@if (inviting()) {
+  <app-modal title="Invitar persona" (closed)="inviting.set(false)">
+    <app-staff-form (saved)="onInvited($event)" (cancelled)="inviting.set(false)" />
+  </app-modal>
+}

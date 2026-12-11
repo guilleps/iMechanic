@@ -1,0 +1,86 @@
+@if (sentTo(); as email) {
+  <app-email-sent [email]="email" />
+} @else {
+  <h1 class="text-3xl font-extrabold">Crea tu cuenta de cliente</h1>
+  <p class="mt-1 text-gray-500">
+    Sigue el avance de tus vehículos en todos los talleres que te atienden.
+  </p>
+
+  <app-alert tone="info" class="mt-6">
+    Si un taller ya te registró, revisa tu correo: te enviamos una invitación para activar tu cuenta
+    con tus datos.
+  </app-alert>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="mt-6 space-y-4" novalidate>
+    @if (error(); as message) {
+      <app-alert>{{ message }}</app-alert>
+    }
+    <div class="grid gap-4 sm:grid-cols-2">
+      <app-form-field label="Nombre" for="firstName" [control]="form.controls.firstName">
+        <input id="firstName" class="input" formControlName="firstName" autocomplete="given-name" />
+      </app-form-field>
+      <app-form-field label="Apellido" for="lastName" [control]="form.controls.lastName">
+        <input id="lastName" class="input" formControlName="lastName" autocomplete="family-name" />
+      </app-form-field>
+    </div>
+    <app-form-field label="Correo" for="email" [control]="form.controls.email">
+      <input id="email" type="email" class="input" formControlName="email" autocomplete="email" />
+    </app-form-field>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <app-form-field
+        label="Teléfono"
+        for="phone"
+        [control]="form.controls.phone"
+        [optional]="true"
+      >
+        <input id="phone" type="tel" class="input" formControlName="phone" autocomplete="tel" />
+      </app-form-field>
+      <app-form-field
+        label="DNI / documento"
+        for="documentNumber"
+        [control]="form.controls.documentNumber"
+        [optional]="true"
+      >
+        <input id="documentNumber" class="input" formControlName="documentNumber" />
+      </app-form-field>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <app-form-field
+        label="Contraseña"
+        for="password"
+        [control]="form.controls.password"
+        hint="8 caracteres o más, con letras y números."
+      >
+        <input
+          id="password"
+          type="password"
+          class="input"
+          formControlName="password"
+          autocomplete="new-password"
+        />
+      </app-form-field>
+      <app-form-field
+        label="Repite la contraseña"
+        for="confirmPassword"
+        [control]="form.controls.confirmPassword"
+      >
+        <input
+          id="confirmPassword"
+          type="password"
+          class="input"
+          formControlName="confirmPassword"
+          autocomplete="new-password"
+        />
+        @if (form.errors?.['mismatch'] && form.controls.confirmPassword.touched) {
+          <p class="mt-1 text-xs font-medium text-brand-red">{{ form.errors?.['mismatch'] }}</p>
+        }
+      </app-form-field>
+    </div>
+    <button type="submit" class="btn btn-primary w-full py-3 text-base" [disabled]="submitting()">
+      {{ submitting() ? 'Creando cuenta...' : 'Crear cuenta' }}
+    </button>
+    <p class="text-center text-sm text-gray-600">
+      ¿Ya tienes cuenta? <a [routerLink]="urls.login" class="link">Inicia sesión</a>
+    </p>
+  </form>
+}

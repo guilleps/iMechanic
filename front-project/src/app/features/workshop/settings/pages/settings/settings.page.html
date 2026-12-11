@@ -1,0 +1,66 @@
+<app-page-header
+  title="Mi taller"
+  subtitle="Datos del taller que aparecen en las órdenes impresas."
+/>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card p-5">
+    <h2 class="section-title mb-4">Datos del taller</h2>
+    @if (workshop.hasValue()) {
+      <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4" novalidate>
+        @if (error(); as message) {
+          <app-alert>{{ message }}</app-alert>
+        }
+        @if (!auth.isAdmin()) {
+          <app-alert tone="info">Solo el administrador puede cambiar estos datos.</app-alert>
+        }
+        <app-form-field label="Nombre" for="name" [control]="form.controls.name">
+          <input id="name" class="input" formControlName="name" />
+        </app-form-field>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <app-form-field label="RUC" for="taxId" [control]="form.controls.taxId" [optional]="true">
+            <input id="taxId" class="input" formControlName="taxId" />
+          </app-form-field>
+          <app-form-field label="Teléfono" for="phone" [control]="form.controls.phone">
+            <input id="phone" type="tel" class="input" formControlName="phone" />
+          </app-form-field>
+        </div>
+        <app-form-field label="Dirección" for="address" [control]="form.controls.address">
+          <input id="address" class="input" formControlName="address" />
+        </app-form-field>
+        <p class="text-xs text-gray-500">
+          En iMechanic desde {{ workshop.value().createdAt | date: 'MMMM yyyy' }}.
+        </p>
+        @if (auth.isAdmin()) {
+          <button type="submit" class="btn btn-primary" [disabled]="saving() || form.pristine">
+            {{ saving() ? 'Guardando...' : 'Guardar cambios' }}
+          </button>
+        }
+      </form>
+    } @else if (workshop.error()) {
+      <app-error-state [error]="workshop.error()" (retry)="workshop.reload()" />
+    } @else {
+      <app-spinner />
+    }
+  </section>
+
+  <section class="card p-5">
+    <h2 class="section-title mb-4">Mi cuenta</h2>
+    <dl class="mb-6 grid gap-3 text-sm sm:grid-cols-2">
+      <div>
+        <dt class="text-gray-500">Nombre</dt>
+        <dd class="font-semibold">{{ auth.fullName() }}</dd>
+      </div>
+      <div>
+        <dt class="text-gray-500">Rol</dt>
+        <dd class="font-semibold">{{ auth.role() | label: roleLabels }}</dd>
+      </div>
+      <div class="sm:col-span-2">
+        <dt class="text-gray-500">Correo</dt>
+        <dd class="font-semibold break-all">{{ auth.user()?.email }}</dd>
+      </div>
+    </dl>
+    <h3 class="mb-3 font-semibold">Cambiar contraseña</h3>
+    <app-change-password-form />
+  </section>
+</div>

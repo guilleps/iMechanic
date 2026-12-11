@@ -1,0 +1,55 @@
+<h1 class="text-3xl font-extrabold">Activa tu cuenta</h1>
+<p class="mt-1 text-gray-500">Crea la contraseña con la que ingresarás a iMechanic.</p>
+
+@if (!token()) {
+  <app-alert class="mt-6"
+    >El enlace no es válido. Ábrelo de nuevo desde el correo de invitación.</app-alert
+  >
+} @else {
+  <form [formGroup]="form" (ngSubmit)="submit()" class="mt-8 space-y-4" novalidate>
+    @if (error(); as message) {
+      <app-alert>
+        {{ message }}
+        @if (expired()) {
+          <span class="mt-1 block">Pide al taller que te envíe una nueva invitación.</span>
+        }
+      </app-alert>
+    }
+    <app-form-field
+      label="Contraseña"
+      for="password"
+      [control]="form.controls.password"
+      hint="8 caracteres o más, con letras y números."
+    >
+      <input
+        id="password"
+        type="password"
+        class="input"
+        formControlName="password"
+        autocomplete="new-password"
+      />
+    </app-form-field>
+    <app-form-field
+      label="Repite la contraseña"
+      for="confirmPassword"
+      [control]="form.controls.confirmPassword"
+    >
+      <input
+        id="confirmPassword"
+        type="password"
+        class="input"
+        formControlName="confirmPassword"
+        autocomplete="new-password"
+      />
+      @if (form.errors?.['mismatch'] && form.controls.confirmPassword.touched) {
+        <p class="mt-1 text-xs font-medium text-brand-red">{{ form.errors?.['mismatch'] }}</p>
+      }
+    </app-form-field>
+    <button type="submit" class="btn btn-primary w-full py-3 text-base" [disabled]="submitting()">
+      {{ submitting() ? 'Activando...' : 'Activar mi cuenta' }}
+    </button>
+  </form>
+}
+<p class="mt-6 text-center text-sm text-gray-600">
+  ¿Ya activaste tu cuenta? <a [routerLink]="urls.login" class="link">Inicia sesión</a>
+</p>
