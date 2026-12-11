@@ -1,0 +1,30 @@
+name: imechanic
+
+# Infraestructura local de desarrollo. Mailpit usa 1026/8026 para no chocar con otros proyectos (1025/8025).
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-imechanic}
+      MYSQL_DATABASE: imechanic_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_PASSWORD:-imechanic}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Servidor SMTP de pruebas: atrapa los correos sin enviarlos. Bandeja web en http://localhost:8026
+  mail:
+    image: axllent/mailpit:v1.33.1
+    restart: unless-stopped
+    ports:
+      - "1026:1025"
+      - "8026:8025"
+
+volumes:
+  mysql_data:
