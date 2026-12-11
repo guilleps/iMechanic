@@ -1,0 +1,74 @@
+<app-page-header
+  title="Historial de órdenes"
+  [backLink]="urls.workshop.board"
+  backLabel="Tablero"
+/>
+
+<div class="card mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+  <div>
+    <label class="label" for="historyPlate">Placa</label>
+    <input
+      id="historyPlate"
+      type="search"
+      class="input uppercase"
+      [value]="plate()"
+      (input)="setFilter(plate, $any($event.target).value)"
+    />
+  </div>
+  <div>
+    <label class="label" for="historyStatus">Estado</label>
+    <select
+      id="historyStatus"
+      class="input"
+      (change)="setFilter(status, $any($event.target).value || null)"
+    >
+      <option value="" [selected]="status() === null">Todos</option>
+      @for (item of statuses; track item) {
+        <option [value]="item" [selected]="status() === item">{{ statusLabels[item] }}</option>
+      }
+    </select>
+  </div>
+  <div>
+    <label class="label" for="historyFrom">Desde</label>
+    <input
+      id="historyFrom"
+      type="date"
+      class="input"
+      [value]="from()"
+      [max]="to() || null"
+      (change)="setFilter(from, $any($event.target).value)"
+    />
+  </div>
+  <div>
+    <label class="label" for="historyTo">Hasta</label>
+    <input
+      id="historyTo"
+      type="date"
+      class="input"
+      [value]="to()"
+      [min]="from() || null"
+      (change)="setFilter(to, $any($event.target).value)"
+    />
+  </div>
+  <button type="button" class="btn btn-ghost" (click)="clear()">Limpiar filtros</button>
+</div>
+
+<section class="card overflow-hidden" [class.opacity-60]="orders.isLoading() && result()">
+  @if (result(); as data) {
+    @if (data.content.length === 0) {
+      <app-empty-state icon="clipboard" title="No hay órdenes con esos filtros" />
+    } @else {
+      <app-order-table [orders]="data.content" />
+      <app-pagination
+        [page]="data.page"
+        [totalPages]="data.totalPages"
+        [totalElements]="data.totalElements"
+        (pageChange)="page.set($event)"
+      />
+    }
+  } @else if (orders.error()) {
+    <app-error-state class="m-4" [error]="orders.error()" (retry)="orders.reload()" />
+  } @else {
+    <app-spinner />
+  }
+</section>

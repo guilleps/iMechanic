@@ -1,0 +1,107 @@
+@if (member.hasValue()) {
+  @let m = member.value();
+  <app-page-header
+    [title]="m.fullName"
+    [subtitle]="m.role | label: roleLabels"
+    [backLink]="urls.workshop.staff"
+    backLabel="Personal"
+  >
+    <button type="button" class="btn btn-secondary" (click)="editing.set(true)">
+      <app-icon name="edit" size="size-4" /> Editar
+    </button>
+  </app-page-header>
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <section class="card p-5">
+      <h2 class="section-title mb-4">Datos</h2>
+      <dl class="space-y-3 text-sm">
+        <div>
+          <dt class="text-gray-500">Correo</dt>
+          <dd class="font-semibold break-all">{{ m.email }}</dd>
+        </div>
+        <div>
+          <dt class="text-gray-500">Teléfono</dt>
+          <dd class="font-semibold">{{ m.phone ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt class="text-gray-500">Cuenta</dt>
+          <dd>
+            <app-badge [tone]="statusTones[m.status]">{{
+              m.status | label: statusLabels
+            }}</app-badge>
+          </dd>
+        </div>
+        <div>
+          <dt class="text-gray-500">Registrado</dt>
+          <dd class="font-semibold">{{ m.createdAt | date: 'dd/MM/yyyy' }}</dd>
+        </div>
+      </dl>
+
+      @if (manageable()) {
+        <div class="mt-6 flex flex-col gap-2 border-t border-gray-100 pt-4">
+          @switch (m.status) {
+            @case ('PENDING') {
+              <button
+                type="button"
+                class="btn btn-secondary"
+                [disabled]="busy()"
+                (click)="resendInvitation(m)"
+              >
+                <app-icon name="mail" size="size-4" /> Reenviar invitación
+              </button>
+            }
+            @case ('ACTIVE') {
+              <button
+                type="button"
+                class="btn btn-secondary"
+                [disabled]="busy()"
+                (click)="disable(m)"
+              >
+                <app-icon name="lock" size="size-4" /> Desactivar cuenta
+              </button>
+            }
+            @case ('DISABLED') {
+              <button
+                type="button"
+                class="btn btn-secondary"
+                [disabled]="busy()"
+                (click)="enable(m)"
+              >
+                <app-icon name="check" size="size-4" /> Activar cuenta
+              </button>
+            }
+          }
+          <button
+            type="button"
+            class="btn btn-ghost text-brand-red"
+            [disabled]="busy()"
+            (click)="remove(m)"
+          >
+            <app-icon name="trash" size="size-4" /> Eliminar
+          </button>
+        </div>
+      }
+    </section>
+
+    @if (m.role === 'MECHANIC') {
+      <section class="card p-5 lg:col-span-2">
+        <h2 class="section-title">Especialidades</h2>
+        <p class="mb-4 text-sm text-gray-500">
+          Servicios que puede atender. Las órdenes se le asignan solo para estos servicios.
+        </p>
+        <app-specialties-editor [mechanicId]="m.id" />
+      </section>
+    }
+  </div>
+
+  @if (editing()) {
+    <app-modal title="Editar datos" (closed)="editing.set(false)">
+      <app-staff-form [member]="m" (saved)="onSaved($event)" (cancelled)="editing.set(false)" />
+    </app-modal>
+  }
+} @else if (member.error()) {
+  <app-page-header title="Personal" [backLink]="urls.workshop.staff" backLabel="Personal" />
+  <app-error-state [error]="member.error()" (retry)="member.reload()" />
+} @else {
+  <app-spinner />
+}

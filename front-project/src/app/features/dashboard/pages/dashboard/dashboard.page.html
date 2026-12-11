@@ -1,0 +1,99 @@
+<app-page-header
+  [title]="'Hola, ' + (auth.user()?.profile?.firstName ?? '')"
+  subtitle="Así va tu taller hoy."
+>
+  <a [routerLink]="urls.workshop.newOrder" class="btn btn-primary">
+    <app-icon name="plus" size="size-4" /> Nueva orden
+  </a>
+</app-page-header>
+
+@if (dashboard.hasValue()) {
+  @let d = dashboard.value();
+  <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    @for (kpi of kpis(); track kpi.label) {
+      @if (kpi.link) {
+        <a
+          [routerLink]="kpi.link"
+          class="card flex items-center gap-3 p-4 transition hover:shadow-md"
+        >
+          <span class="rounded-full p-2.5" [class]="kpi.tone"><app-icon [name]="kpi.icon" /></span>
+          <span>
+            <span class="block text-2xl font-bold">{{ kpi.value }}</span>
+            <span class="text-xs text-gray-500">{{ kpi.label }}</span>
+          </span>
+        </a>
+      } @else {
+        <div class="card flex items-center gap-3 p-4">
+          <span class="rounded-full p-2.5" [class]="kpi.tone"><app-icon [name]="kpi.icon" /></span>
+          <span>
+            <span class="block text-2xl font-bold">{{ kpi.value }}</span>
+            <span class="text-xs text-gray-500">{{ kpi.label }}</span>
+          </span>
+        </div>
+      }
+    }
+  </div>
+
+  <div class="mb-6 grid gap-4 sm:grid-cols-2">
+    <section class="card bg-ink p-5 text-white">
+      <p class="text-sm text-white/70">Hoy</p>
+      <p class="mt-1 text-3xl font-bold text-brand-yellow">{{ d.revenueToday | money }}</p>
+      <p class="text-sm text-white/70">{{ d.deliveredToday }} orden(es) entregada(s)</p>
+    </section>
+    <section class="card p-5">
+      <p class="text-sm text-gray-500">Este mes</p>
+      <p class="mt-1 text-3xl font-bold">{{ d.revenueThisMonth | money }}</p>
+      <p class="text-sm text-gray-500">{{ d.deliveredThisMonth }} orden(es) entregada(s)</p>
+    </section>
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <section class="card p-5">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="section-title">Carga de mecánicos</h2>
+        <a [routerLink]="urls.workshop.staff" class="link text-sm">Personal</a>
+      </div>
+      <ul class="space-y-3">
+        @for (mechanic of d.mechanics; track mechanic.id) {
+          <li>
+            <div class="mb-1 flex justify-between text-sm">
+              <span class="font-semibold">{{ mechanic.fullName }}</span>
+              <span class="text-gray-500">{{ mechanic.openTasks }} tarea(s)</span>
+            </div>
+            <div class="h-2 overflow-hidden rounded-full bg-gray-100" role="presentation">
+              <div
+                class="h-full rounded-full bg-brand-orange"
+                [style.width.%]="(mechanic.openTasks / maxLoad()) * 100"
+              ></div>
+            </div>
+          </li>
+        } @empty {
+          <li class="text-sm text-gray-500">
+            Aún no tienes mecánicos activos.
+            <a [routerLink]="urls.workshop.staff" class="link">Invítalos</a>.
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="card overflow-hidden lg:col-span-2">
+      <div class="flex items-center justify-between p-5 pb-0">
+        <h2 class="section-title">Órdenes recientes</h2>
+        <a [routerLink]="urls.workshop.orderHistory" class="link text-sm">Ver historial</a>
+      </div>
+      @if (d.recentOrders.length) {
+        <app-order-table [orders]="d.recentOrders" />
+      } @else {
+        <app-empty-state icon="clipboard" title="Aún no hay órdenes">
+          <a [routerLink]="urls.workshop.newOrder" class="btn btn-primary btn-sm"
+            >Crear la primera</a
+          >
+        </app-empty-state>
+      }
+    </section>
+  </div>
+} @else if (dashboard.error()) {
+  <app-error-state [error]="dashboard.error()" (retry)="dashboard.reload()" />
+} @else {
+  <app-spinner />
+}

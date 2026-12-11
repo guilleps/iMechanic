@@ -1,0 +1,89 @@
+@if (order.hasValue()) {
+  @let o = order.value();
+  <app-page-header
+    [title]="'Orden ' + o.code"
+    [subtitle]="o.workshop.name"
+    [backLink]="urls.customer.orders"
+    backLabel="Mis órdenes"
+  />
+
+  <section class="card mb-6 p-5">
+    <div class="flex flex-wrap items-center gap-4">
+      <app-order-status-badge [status]="o.status" />
+      <app-progress-bar class="min-w-48 flex-1" [value]="o.progress" />
+    </div>
+    <p class="mt-3 text-sm text-gray-600">
+      @switch (o.status) {
+        @case ('OPEN') {
+          Tu vehículo fue recibido y espera al mecánico.
+        }
+        @case ('IN_PROGRESS') {
+          Están trabajando en tu vehículo.
+        }
+        @case ('READY') {
+          ¡Tu vehículo está listo! Puedes recogerlo en el taller.
+        }
+        @case ('DELIVERED') {
+          Entregado el {{ o.deliveredAt | date: 'dd/MM/yyyy HH:mm' }}.
+        }
+        @case ('CANCELLED') {
+          Orden cancelada el {{ o.cancelledAt | date: 'dd/MM/yyyy HH:mm' }}. Motivo:
+          {{ o.cancelReason }}
+        }
+      }
+    </p>
+  </section>
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <div class="space-y-6 lg:col-span-2">
+      <section class="card p-5">
+        <h2 class="section-title mb-4">Servicios</h2>
+        <app-order-items [items]="o.items" />
+        <p class="mt-4 border-t border-gray-100 pt-4 text-right text-lg">
+          Total: <span class="font-bold">{{ o.totalAmount | money }}</span>
+        </p>
+      </section>
+      <section class="card p-5">
+        <h2 class="section-title mb-4">Fotos</h2>
+        <app-evidence-gallery [evidences]="o.evidences" [itemNames]="itemNames()" />
+      </section>
+    </div>
+
+    <div class="space-y-6">
+      <section class="card p-5">
+        <h2 class="section-title mb-3">Vehículo</h2>
+        <app-plate [plate]="o.vehicle.plate" />
+        <p class="mt-2 font-semibold">
+          {{ o.vehicle.brand }} {{ o.vehicle.model }} {{ o.vehicle.year ?? '' }}
+        </p>
+        @if (o.mileage !== null) {
+          <p class="text-sm text-gray-500">{{ o.mileage | number }} km al ingresar</p>
+        }
+        @if (o.description) {
+          <p class="mt-3 text-sm whitespace-pre-line">{{ o.description }}</p>
+        }
+      </section>
+      <section class="card p-5">
+        <h2 class="section-title mb-3">Taller</h2>
+        <p class="font-semibold">{{ o.workshop.name }}</p>
+        <p class="text-sm text-gray-600">{{ o.workshop.address }}</p>
+        <a [href]="'tel:' + o.workshop.phone" class="link text-sm">{{ o.workshop.phone }}</a>
+      </section>
+      <section class="card p-5">
+        <h2 class="section-title mb-4">Historial</h2>
+        @if (timeline.hasValue()) {
+          <app-order-timeline [events]="timeline.value()" />
+        } @else if (timeline.error()) {
+          <app-error-state [error]="timeline.error()" (retry)="timeline.reload()" />
+        } @else {
+          <app-spinner />
+        }
+      </section>
+    </div>
+  </div>
+} @else if (order.error()) {
+  <app-page-header title="Orden" [backLink]="urls.customer.orders" backLabel="Mis órdenes" />
+  <app-error-state [error]="order.error()" (retry)="order.reload()" />
+} @else {
+  <app-spinner />
+}

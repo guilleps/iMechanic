@@ -1,0 +1,164 @@
+@if (customer.hasValue()) {
+  @let c = customer.value();
+  <app-page-header
+    [title]="c.fullName"
+    subtitle="Cliente"
+    [backLink]="urls.workshop.customers"
+    backLabel="Clientes"
+  >
+    @if (c.editable) {
+      <button type="button" class="btn btn-secondary" (click)="editing.set(true)">
+        <app-icon name="edit" size="size-4" /> Editar
+      </button>
+    }
+    @if (canInvite()) {
+      <button type="button" class="btn btn-secondary" (click)="openInvite(c)">
+        <app-icon name="mail" size="size-4" />
+        Enviar invitación
+      </button>
+    }
+  </app-page-header>
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <section class="card p-5">
+      <h2 class="section-title mb-4">Datos</h2>
+      <dl class="space-y-3 text-sm">
+        <div>
+          <dt class="text-gray-500">Documento</dt>
+          <dd class="font-semibold">{{ c.documentNumber ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt class="text-gray-500">Teléfono</dt>
+          <dd class="font-semibold">{{ c.phone ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt class="text-gray-500">Correo</dt>
+          <dd class="font-semibold break-all">{{ c.email ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt class="text-gray-500">Cuenta en iMechanic</dt>
+          <dd>
+            <app-badge [tone]="accountTone(c.accountStatus)">{{
+              accountLabel(c.accountStatus)
+            }}</app-badge>
+          </dd>
+        </div>
+      </dl>
+      @if (!c.editable) {
+        <app-alert tone="info" class="mt-4 block"
+          >El cliente administra sus datos y vehículos desde su cuenta.</app-alert
+        >
+      }
+    </section>
+
+    <section class="card p-5 lg:col-span-2">
+      <div class="mb-4 flex items-center justify-between gap-2">
+        <h2 class="section-title">Vehículos</h2>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="addingVehicle.set(true)">
+          <app-icon name="plus" size="size-4" /> Agregar vehículo
+        </button>
+      </div>
+      @if (vehicles.hasValue()) {
+        <ul class="grid gap-3 sm:grid-cols-2">
+          @for (vehicle of vehicles.value().content; track vehicle.id) {
+            <li class="flex items-center gap-3 rounded-lg border border-gray-200 p-3">
+              <app-icon name="car" class="text-gray-400" />
+              <a
+                [routerLink]="urls.workshop.vehicle(vehicle.id)"
+                class="min-w-0 flex-1 hover:underline"
+              >
+                <app-plate [plate]="vehicle.plate" />
+                <span class="block truncate text-sm"
+                  >{{ vehicle.brand }} {{ vehicle.model }} {{ vehicle.year ?? '' }}</span
+                >
+              </a>
+              <a
+                [routerLink]="urls.workshop.newOrder"
+                [queryParams]="{ plate: vehicle.plate }"
+                class="btn btn-primary btn-sm"
+                title="Nueva orden para este vehículo"
+              >
+                <app-icon name="plus" size="size-4" /> Orden
+              </a>
+            </li>
+          } @empty {
+            <li class="col-span-full text-sm text-gray-500">Sin vehículos registrados.</li>
+          }
+        </ul>
+      } @else if (vehicles.error()) {
+        <app-error-state [error]="vehicles.error()" (retry)="vehicles.reload()" />
+      } @else {
+        <app-spinner />
+      }
+    </section>
+
+    <section class="card overflow-hidden lg:col-span-3">
+      <h2 class="section-title p-5 pb-0">Órdenes en tu taller</h2>
+      @if (orders.hasValue()) {
+        @if (orders.value().content.length === 0) {
+          <app-empty-state icon="clipboard" title="Sin órdenes todavía" />
+        } @else {
+          <app-order-table [orders]="orders.value().content" [showCustomer]="false" />
+          <app-pagination
+            [page]="orders.value().page"
+            [totalPages]="orders.value().totalPages"
+            [totalElements]="orders.value().totalElements"
+            (pageChange)="ordersPage.set($event)"
+          />
+        }
+      } @else if (orders.error()) {
+        <app-error-state class="m-4" [error]="orders.error()" (retry)="orders.reload()" />
+      } @else {
+        <app-spinner />
+      }
+    </section>
+  </div>
+
+  @if (editing()) {
+    <app-modal title="Editar cliente" (closed)="editing.set(false)">
+      <app-customer-form
+        [customer]="c"
+        (updated)="onUpdated($event)"
+        (cancelled)="editing.set(false)"
+      />
+    </app-modal>
+  }
+
+  @if (inviting()) {
+    <app-modal title="Invitar a iMechanic" size="sm" (closed)="inviting.set(false)">
+      <form [formGroup]="inviteForm" (ngSubmit)="sendInvite(c)" class="space-y-4" novalidate>
+        <p class="text-sm text-gray-600">
+          Recibirá un correo para crear su contraseña y seguir sus órdenes en línea. Si el correo
+          está mal, corrígelo aquí.
+        </p>
+        <app-form-field label="Correo" for="inviteEmail" [control]="inviteForm.controls.email">
+          <input id="inviteEmail" type="email" class="input" formControlName="email" />
+        </app-form-field>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary" (click)="inviting.set(false)">
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="sendingInvite()">
+            {{ sendingInvite() ? 'Enviando...' : 'Enviar invitación' }}
+          </button>
+        </div>
+      </form>
+    </app-modal>
+  }
+
+  @if (addingVehicle()) {
+    <app-modal title="Agregar vehículo" (closed)="addingVehicle.set(false)">
+      <app-vehicle-form
+        [save]="createVehicle"
+        submitLabel="Registrar vehículo"
+        (saved)="onVehicleSaved($event)"
+        (cancelled)="addingVehicle.set(false)"
+      />
+    </app-modal>
+  }
+} @else if (customer.error()) {
+  <app-page-header title="Cliente" [backLink]="urls.workshop.customers" backLabel="Clientes" />
+  <app-error-state [error]="customer.error()" (retry)="customer.reload()" />
+} @else {
+  <app-spinner />
+}

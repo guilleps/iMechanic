@@ -1,0 +1,50 @@
+<div class="min-h-screen bg-white">
+  <header class="bg-brand-yellow">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+      <img src="img/logo.png" alt="iMechanic" class="h-7" />
+      <a [routerLink]="urls.login" class="btn btn-secondary">Iniciar sesión</a>
+    </div>
+    <div
+      class="mx-auto grid max-w-6xl items-center gap-8 px-4 pt-6 pb-12 sm:px-6 md:grid-cols-2 md:pt-10"
+    >
+      <div>
+        <h1 class="text-4xl leading-tight font-extrabold sm:text-5xl">
+          Tu taller en orden, <span class="text-brand-red">tus clientes informados.</span>
+        </h1>
+        <p class="mt-4 text-lg text-ink/80">
+          iMechanic organiza las órdenes de trabajo, el avance de cada servicio y la entrega del
+          vehículo en un solo lugar.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a [routerLink]="urls.registerWorkshop" class="btn btn-primary px-6 py-3 text-base">
+            Registrar mi taller
+          </a>
+          <a [routerLink]="urls.registerCustomer" class="btn btn-secondary px-6 py-3 text-base">
+            Soy cliente
+          </a>
+        </div>
+      </div>
+      <img
+        src="img/mascot.png"
+        alt="Mecánico de iMechanic"
+        class="mx-auto max-h-80 w-auto drop-shadow-xl"
+      />
+    </div>
+  </header>
+
+  <section class="mx-auto grid max-w-6xl gap-6 px-4 py-14 sm:px-6 md:grid-cols-3">
+    @for (feature of features; track feature.title) {
+      <article class="card p-6">
+        <span class="inline-flex rounded-xl bg-brand-yellow-soft p-3 text-brand-orange">
+          <app-icon [name]="feature.icon" size="size-6" />
+        </span>
+        <h2 class="mt-4 text-lg font-semibold text-brand-red">{{ feature.title }}</h2>
+        <p class="mt-2 text-sm text-gray-600">{{ feature.text }}</p>
+      </article>
+    }
+  </section>
+
+  <footer class="border-t border-gray-200 py-6 text-center text-xs text-gray-500">
+    iMechanic © {{ year }}
+  </footer>
+</div>
