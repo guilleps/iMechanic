@@ -1,0 +1,311 @@
+@if (order.hasValue()) {
+  @let o = order.value();
+
+  <!-- Encabezado solo para la versión impresa -->
+  <header class="mb-6 hidden border-b-2 border-ink pb-4 print:block">
+    <div class="flex items-start justify-between">
+      <div>
+        <p class="text-xl font-bold">{{ o.workshop.name }}</p>
+        @if (o.workshop.taxId) {
+          <p class="text-sm">RUC {{ o.workshop.taxId }}</p>
+        }
+        <p class="text-sm">{{ o.workshop.address }} · {{ o.workshop.phone }}</p>
+      </div>
+      <div class="text-right">
+        <p class="text-sm">Orden de servicio</p>
+        <p class="text-2xl font-bold">{{ o.code }}</p>
+        <p class="text-sm">{{ o.createdAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+      </div>
+    </div>
+  </header>
+
+  <app-page-header
+    [title]="'Orden ' + o.code"
+    [backLink]="urls.workshop.board"
+    backLabel="Tablero"
+    class="print:hidden"
+  >
+    <button type="button" class="btn btn-secondary" (click)="print()">
+      <app-icon name="printer" size="size-4" /> Imprimir
+    </button>
+    @if (o.status === 'OPEN') {
+      <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="openCancel()">
+        <app-icon name="x" size="size-4" /> Cancelar orden
+      </button>
+    }
+    @if (o.status === 'READY') {
+      <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="deliver(o)">
+        <app-icon name="truck" size="size-4" /> Entregar
+      </button>
+    }
+  </app-page-header>
+
+  <section class="card mb-6 flex flex-wrap items-center gap-4 p-4">
+    <app-order-status-badge [status]="o.status" />
+    <app-progress-bar class="min-w-48 flex-1" [value]="o.progress" />
+    <p class="text-sm text-gray-500">
+      Recibida {{ o.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+      @if (o.createdBy) {
+        por {{ o.createdBy.fullName }}
+      }
+      @if (o.readyAt) {
+        · lista {{ o.readyAt | date: 'dd/MM HH:mm' }}
+      }
+      @if (o.deliveredAt) {
+        · entregada {{ o.deliveredAt | date: 'dd/MM HH:mm' }}
+      }
+    </p>
+  </section>
+
+  @if (o.status === 'CANCELLED') {
+    <app-alert tone="warning" class="mb-6 block">
+      Cancelada el {{ o.cancelledAt | date: 'dd/MM/yyyy HH:mm' }}. Motivo: {{ o.cancelReason }}
+    </app-alert>
+  }
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <div class="space-y-6 lg:col-span-2">
+      <section class="card p-5">
+        <div class="mb-4 flex items-center justify-between gap-2">
+          <h2 class="section-title">Servicios</h2>
+          @if (!closed()) {
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm print:hidden"
+              (click)="openAddItem()"
+            >
+              <app-icon name="plus" size="size-4" /> Agregar servicio
+            </button>
+          }
+        </div>
+        <app-order-items
+          [items]="o.items"
+          [editable]="!closed()"
+          (reassign)="openReassign($event)"
+          (remove)="removeItem($event)"
+        />
+        <p class="mt-4 border-t border-gray-100 pt-4 text-right text-lg">
+          Total: <span class="font-bold">{{ o.totalAmount | money }}</span>
+        </p>
+      </section>
+
+      <section class="card p-5 print:break-inside-avoid">
+        <h2 class="section-title mb-4">Fotos</h2>
+        <app-evidence-gallery
+          [evidences]="o.evidences"
+          [itemNames]="itemNames()"
+          [upload]="closed() ? null : uploadEvidence"
+          [remove]="closed() ? null : deleteEvidence"
+          emptyText="Sin fotos. Registra el estado del vehículo al recibirlo."
+          (uploaded)="onEvidenceUploaded($event)"
+          (removed)="onEvidenceRemoved($event)"
+        />
+      </section>
+    </div>
+
+    <div class="space-y-6">
+      <section class="card p-5">
+        <h2 class="section-title mb-3">Vehículo</h2>
+        <a [routerLink]="urls.workshop.vehicle(o.vehicle.id)" class="print:no-underline"
+          ><app-plate [plate]="o.vehicle.plate"
+        /></a>
+        <p class="mt-2 font-semibold">
+          {{ o.vehicle.brand }} {{ o.vehicle.model }} {{ o.vehicle.year ?? '' }}
+        </p>
+        <p class="text-sm text-gray-500">
+          {{ o.vehicle.type | label: typeLabels }} · {{ o.vehicle.color ?? 'color no indicado' }}
+        </p>
+      </section>
+
+      <section class="card p-5">
+        <h2 class="section-title mb-3">Cliente</h2>
+        <a
+          [routerLink]="urls.workshop.customer(o.customer.id)"
+          class="font-semibold hover:underline"
+          >{{ o.customer.fullName }}</a
+        >
+        <p class="text-sm text-gray-500">{{ o.customer.documentNumber ?? '' }}</p>
+        <p class="text-sm">{{ o.customer.phone ?? '' }}</p>
+        <p class="text-sm break-all">{{ o.customer.email ?? '' }}</p>
+      </section>
+
+      <section class="card p-5">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="section-title">Recepción</h2>
+          @if (!closed()) {
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm print:hidden"
+              (click)="openDetails(o)"
+            >
+              <app-icon name="edit" size="size-4" /> Editar
+            </button>
+          }
+        </div>
+        <dl class="space-y-2 text-sm">
+          <div>
+            <dt class="text-gray-500">Kilometraje</dt>
+            <dd class="font-semibold">
+              {{ o.mileage !== null ? (o.mileage | number) + ' km' : '—' }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-gray-500">Qué reporta el cliente</dt>
+            <dd class="whitespace-pre-line">{{ o.description ?? '—' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card p-5 print:hidden">
+        <h2 class="section-title mb-4">Historial</h2>
+        @if (timeline.hasValue()) {
+          <app-order-timeline [events]="timeline.value()" />
+        } @else if (timeline.error()) {
+          <app-error-state [error]="timeline.error()" (retry)="timeline.reload()" />
+        } @else {
+          <app-spinner />
+        }
+      </section>
+    </div>
+  </div>
+
+  <!-- Firmas en la versión impresa -->
+  <div class="mt-16 hidden grid-cols-2 gap-16 text-center text-sm print:grid">
+    <p class="border-t border-ink pt-2">Firma del taller</p>
+    <p class="border-t border-ink pt-2">Firma del cliente</p>
+  </div>
+
+  @if (editingDetails()) {
+    <app-modal title="Datos de la recepción" (closed)="editingDetails.set(false)">
+      <form [formGroup]="detailsForm" (ngSubmit)="saveDetails()" class="space-y-4" novalidate>
+        <app-form-field
+          label="Qué reporta el cliente"
+          for="detailDescription"
+          [control]="detailsForm.controls.description"
+          [optional]="true"
+        >
+          <textarea
+            id="detailDescription"
+            rows="4"
+            class="input"
+            formControlName="description"
+          ></textarea>
+        </app-form-field>
+        <app-form-field
+          label="Kilometraje"
+          for="detailMileage"
+          [control]="detailsForm.controls.mileage"
+          [optional]="true"
+        >
+          <input id="detailMileage" type="number" min="0" class="input" formControlName="mileage" />
+        </app-form-field>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary" (click)="editingDetails.set(false)">
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="busy()">Guardar</button>
+        </div>
+      </form>
+    </app-modal>
+  }
+
+  @if (addingItem()) {
+    <app-modal title="Agregar servicio" (closed)="addingItem.set(false)">
+      @if (activeServices.hasValue()) {
+        @if (availableServices().length === 0) {
+          <p class="text-sm text-gray-500">La orden ya incluye todos los servicios activos.</p>
+        } @else {
+          <div class="space-y-4">
+            <div>
+              <label class="label" for="newService">Servicio</label>
+              <select
+                id="newService"
+                class="input"
+                (change)="selectNewService($any($event.target).value)"
+              >
+                <option value="" [selected]="newServiceId() === null">Elige un servicio</option>
+                @for (service of availableServices(); track service.id) {
+                  <option [value]="'' + service.id" [selected]="newServiceId() === service.id">
+                    {{ service.name }} · {{ service.basePrice | money }}
+                  </option>
+                }
+              </select>
+            </div>
+            @if (newServiceId(); as serviceId) {
+              <div>
+                <span class="label">Mecánico</span>
+                <app-mechanic-select [serviceId]="serviceId" [(mechanicId)]="newMechanicId" />
+              </div>
+            }
+          </div>
+        }
+      } @else if (activeServices.error()) {
+        <app-error-state [error]="activeServices.error()" (retry)="activeServices.reload()" />
+      } @else {
+        <app-spinner />
+      }
+      <div class="mt-6 flex justify-end gap-2">
+        <button type="button" class="btn btn-secondary" (click)="addingItem.set(false)">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="busy() || newServiceId() === null"
+          (click)="addItem()"
+        >
+          Agregar
+        </button>
+      </div>
+    </app-modal>
+  }
+
+  @if (reassigning(); as item) {
+    <app-modal
+      [title]="'Mecánico de ' + item.serviceName"
+      size="sm"
+      (closed)="reassigning.set(null)"
+    >
+      <app-mechanic-select
+        [serviceId]="item.serviceId"
+        [allowAuto]="false"
+        [(mechanicId)]="reassignTo"
+      />
+      <div class="mt-6 flex justify-end gap-2">
+        <button type="button" class="btn btn-secondary" (click)="reassigning.set(null)">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="busy() || reassignTo() === null"
+          (click)="reassign(item)"
+        >
+          Asignar
+        </button>
+      </div>
+    </app-modal>
+  }
+
+  @if (cancelling()) {
+    <app-modal title="Cancelar orden" size="sm" (closed)="cancelling.set(false)">
+      <form [formGroup]="cancelForm" (ngSubmit)="cancelOrder()" class="space-y-4" novalidate>
+        <p class="text-sm text-gray-600">La orden quedará cancelada y no se podrá modificar.</p>
+        <app-form-field label="Motivo" for="cancelReason" [control]="cancelForm.controls.reason">
+          <textarea id="cancelReason" rows="3" class="input" formControlName="reason"></textarea>
+        </app-form-field>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary" (click)="cancelling.set(false)">
+            Volver
+          </button>
+          <button type="submit" class="btn btn-danger" [disabled]="busy()">Cancelar orden</button>
+        </div>
+      </form>
+    </app-modal>
+  }
+} @else if (order.error()) {
+  <app-page-header title="Orden" [backLink]="urls.workshop.board" backLabel="Tablero" />
+  <app-error-state [error]="order.error()" (retry)="order.reload()" />
+} @else {
+  <app-spinner />
+}

@@ -1,0 +1,89 @@
+<app-page-header title="Vehículos" subtitle="Vehículos de los clientes de tu taller." />
+
+<div class="card mb-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+  <label class="relative flex-1">
+    <span class="sr-only">Buscar vehículo</span>
+    <app-icon
+      name="search"
+      size="size-4"
+      class="absolute top-1/2 left-3 -translate-y-1/2 text-gray-400"
+    />
+    <input
+      type="search"
+      class="input pl-9"
+      placeholder="Placa, marca, modelo o propietario"
+      [value]="q()"
+      (input)="search($any($event.target).value)"
+    />
+  </label>
+  <label class="flex items-center gap-2 text-sm">
+    <input
+      type="checkbox"
+      class="size-4 accent-brand-orange"
+      [checked]="includeArchived()"
+      (change)="toggleArchived($any($event.target).checked)"
+    />
+    Incluir retirados
+  </label>
+</div>
+
+<section class="card overflow-hidden" [class.opacity-60]="vehicles.isLoading() && result()">
+  @if (result(); as data) {
+    @if (data.content.length === 0) {
+      <app-empty-state
+        icon="car"
+        [title]="q() ? 'No se encontraron vehículos' : 'Aún no hay vehículos'"
+        message="Los vehículos se registran desde la ficha del cliente o al crear una orden."
+      />
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Placa</th>
+              <th>Vehículo</th>
+              <th class="hidden md:table-cell">Tipo</th>
+              <th class="hidden md:table-cell">Propietario</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (vehicle of data.content; track vehicle.id) {
+              <tr
+                class="cursor-pointer"
+                [class.opacity-60]="!vehicle.active"
+                (click)="open(vehicle)"
+              >
+                <td>
+                  <a [routerLink]="urls.workshop.vehicle(vehicle.id)"
+                    ><app-plate [plate]="vehicle.plate"
+                  /></a>
+                  @if (!vehicle.active) {
+                    <app-badge class="ml-2">Retirado</app-badge>
+                  }
+                </td>
+                <td>
+                  {{ vehicle.brand }} {{ vehicle.model }}
+                  <span class="block text-xs text-gray-500"
+                    >{{ vehicle.year ?? '' }} {{ vehicle.color ?? '' }}</span
+                  >
+                </td>
+                <td class="hidden md:table-cell">{{ vehicle.type | label: typeLabels }}</td>
+                <td class="hidden md:table-cell">{{ vehicle.owner.fullName }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination
+        [page]="data.page"
+        [totalPages]="data.totalPages"
+        [totalElements]="data.totalElements"
+        (pageChange)="page.set($event)"
+      />
+    }
+  } @else if (vehicles.error()) {
+    <app-error-state class="m-4" [error]="vehicles.error()" (retry)="vehicles.reload()" />
+  } @else {
+    <app-spinner />
+  }
+</section>

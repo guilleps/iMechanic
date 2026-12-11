@@ -1,0 +1,120 @@
+@if (vehicle.hasValue()) {
+  @let v = vehicle.value();
+  <app-page-header
+    [title]="v.brand + ' ' + v.model"
+    [backLink]="urls.workshop.vehicles"
+    backLabel="Vehículos"
+  >
+    @if (editable()) {
+      <button type="button" class="btn btn-secondary" (click)="editing.set(true)">
+        <app-icon name="edit" size="size-4" /> Editar
+      </button>
+    }
+    <button type="button" class="btn btn-secondary" (click)="transferring.set(true)">
+      <app-icon name="users" size="size-4" /> Cambiar propietario
+    </button>
+    @if (v.active) {
+      <a
+        [routerLink]="urls.workshop.newOrder"
+        [queryParams]="{ plate: v.plate }"
+        class="btn btn-primary"
+      >
+        <app-icon name="plus" size="size-4" /> Nueva orden
+      </a>
+    }
+  </app-page-header>
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <section class="card p-5">
+      <div class="mb-4 flex items-center justify-between">
+        <app-plate [plate]="v.plate" />
+        @if (!v.active) {
+          <app-badge>Retirado por el propietario</app-badge>
+        }
+      </div>
+      <dl class="grid grid-cols-2 gap-3 text-sm">
+        <div>
+          <dt class="text-gray-500">Marca</dt>
+          <dd class="font-semibold">{{ v.brand }}</dd>
+        </div>
+        <div>
+          <dt class="text-gray-500">Modelo</dt>
+          <dd class="font-semibold">{{ v.model }}</dd>
+        </div>
+        <div>
+          <dt class="text-gray-500">Año</dt>
+          <dd class="font-semibold">{{ v.year ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt class="text-gray-500">Color</dt>
+          <dd class="font-semibold">{{ v.color ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt class="text-gray-500">Tipo</dt>
+          <dd class="font-semibold">{{ v.type | label: typeLabels }}</dd>
+        </div>
+      </dl>
+      <div class="mt-5 border-t border-gray-100 pt-4">
+        <p class="text-sm text-gray-500">Propietario</p>
+        <a
+          [routerLink]="urls.workshop.customer(v.owner.id)"
+          class="font-semibold hover:underline"
+          >{{ v.owner.fullName }}</a
+        >
+        <p class="text-sm text-gray-500">{{ v.owner.phone ?? v.owner.email ?? '' }}</p>
+        @if (owner.hasValue() && !owner.value().editable) {
+          <p class="mt-2 text-xs text-gray-500">
+            El propietario administra este vehículo desde su cuenta.
+          </p>
+        }
+      </div>
+    </section>
+
+    <section class="card overflow-hidden lg:col-span-2">
+      <h2 class="section-title p-5 pb-0">Historial en tu taller</h2>
+      @if (orders.hasValue()) {
+        @if (orders.value().content.length === 0) {
+          <app-empty-state icon="clipboard" title="Sin órdenes todavía" />
+        } @else {
+          <app-order-table [orders]="orders.value().content" [showVehicle]="false" />
+          <app-pagination
+            [page]="orders.value().page"
+            [totalPages]="orders.value().totalPages"
+            [totalElements]="orders.value().totalElements"
+            (pageChange)="ordersPage.set($event)"
+          />
+        }
+      } @else if (orders.error()) {
+        <app-error-state class="m-4" [error]="orders.error()" (retry)="orders.reload()" />
+      } @else {
+        <app-spinner />
+      }
+    </section>
+  </div>
+
+  @if (editing()) {
+    <app-modal title="Editar vehículo" (closed)="editing.set(false)">
+      <app-vehicle-form
+        [vehicle]="v"
+        [save]="updateVehicle"
+        (saved)="onSaved($event)"
+        (cancelled)="editing.set(false)"
+      />
+    </app-modal>
+  }
+
+  @if (transferring()) {
+    <app-modal title="Cambiar propietario" (closed)="transferring.set(false)">
+      <p class="mb-3 text-sm text-gray-600">
+        Elige al nuevo propietario entre los clientes del taller. Si aún no está registrado,
+        <a [routerLink]="urls.workshop.newCustomer" class="link">regístralo primero</a>.
+      </p>
+      <app-customer-picker [excludeId]="v.owner.id" (selected)="transferTo(v, $event)" />
+    </app-modal>
+  }
+} @else if (vehicle.error()) {
+  <app-page-header title="Vehículo" [backLink]="urls.workshop.vehicles" backLabel="Vehículos" />
+  <app-error-state [error]="vehicle.error()" (retry)="vehicle.reload()" />
+} @else {
+  <app-spinner />
+}

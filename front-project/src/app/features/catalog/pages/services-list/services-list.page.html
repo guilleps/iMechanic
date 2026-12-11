@@ -1,0 +1,136 @@
+<app-page-header title="Servicios" subtitle="Lo que ofrece tu taller, con su precio y checklist.">
+  @if (auth.isAdmin()) {
+    <a [routerLink]="urls.workshop.templates" class="btn btn-secondary">
+      <app-icon name="clipboard" size="size-4" /> Plantillas
+    </a>
+    <a [routerLink]="urls.workshop.newService" class="btn btn-primary">
+      <app-icon name="plus" size="size-4" /> Nuevo servicio
+    </a>
+  }
+</app-page-header>
+
+<div class="card mb-4 flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
+  <label class="relative flex-1">
+    <span class="sr-only">Buscar servicio</span>
+    <app-icon
+      name="search"
+      size="size-4"
+      class="absolute top-1/2 left-3 -translate-y-1/2 text-gray-400"
+    />
+    <input
+      type="search"
+      class="input pl-9"
+      placeholder="Buscar por nombre"
+      [value]="q()"
+      (input)="q.set($any($event.target).value)"
+    />
+  </label>
+  <select
+    class="input lg:w-48"
+    aria-label="Categoría"
+    [value]="category() ?? ''"
+    (change)="category.set($any($event.target).value || null)"
+  >
+    <option value="">Todas las categorías</option>
+    @for (item of categories; track item) {
+      <option [value]="item">{{ categoryLabels[item] }}</option>
+    }
+  </select>
+  <div class="flex gap-2">
+    @for (filter of statusFilters; track filter.value) {
+      <button
+        type="button"
+        class="chip"
+        [class.chip-active]="status() === filter.value"
+        [attr.aria-pressed]="status() === filter.value"
+        (click)="status.set(filter.value)"
+      >
+        {{ filter.label }}
+      </button>
+    }
+  </div>
+</div>
+
+<section class="card overflow-hidden" [class.opacity-60]="services.isLoading() && list()">
+  @if (list(); as items) {
+    @if (items.length === 0) {
+      <app-empty-state icon="tag" title="No hay servicios con esos filtros">
+        @if (auth.isAdmin()) {
+          <a [routerLink]="urls.workshop.templates" class="btn btn-secondary btn-sm"
+            >Importar desde plantillas</a
+          >
+        }
+      </app-empty-state>
+    } @else {
+      <ul class="divide-y divide-gray-100">
+        @for (service of items; track service.id) {
+          <li class="p-4">
+            <div class="flex flex-wrap items-start gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-semibold">{{ service.name }}</h3>
+                  <app-badge [tone]="categoryTones[service.category]">{{
+                    service.category | label: categoryLabels
+                  }}</app-badge>
+                  @if (!service.active) {
+                    <app-badge>Inactivo</app-badge>
+                  }
+                </div>
+                @if (service.description) {
+                  <p class="mt-1 text-sm text-gray-600">{{ service.description }}</p>
+                }
+                <button
+                  type="button"
+                  class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-ink"
+                  (click)="toggleSteps(service)"
+                >
+                  <app-icon
+                    [name]="expanded() === service.id ? 'chevron-up' : 'chevron-down'"
+                    size="size-4"
+                  />
+                  {{
+                    service.steps.length
+                      ? service.steps.length + ' paso(s) en el checklist'
+                      : 'Sin checklist'
+                  }}
+                </button>
+              </div>
+              <div class="text-right">
+                <p class="text-lg font-bold">{{ service.basePrice | money }}</p>
+                @if (auth.isAdmin()) {
+                  <div class="mt-2 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm"
+                      [disabled]="toggling() === service.id"
+                      (click)="setActive(service, !service.active)"
+                    >
+                      {{ service.active ? 'Desactivar' : 'Activar' }}
+                    </button>
+                    <a
+                      [routerLink]="urls.workshop.service(service.id)"
+                      class="btn btn-secondary btn-sm"
+                    >
+                      <app-icon name="edit" size="size-4" /> Editar
+                    </a>
+                  </div>
+                }
+              </div>
+            </div>
+            @if (expanded() === service.id && service.steps.length) {
+              <ol class="mt-3 list-decimal space-y-1 rounded-lg bg-gray-50 py-3 pr-3 pl-8 text-sm">
+                @for (step of service.steps; track $index) {
+                  <li>{{ step }}</li>
+                }
+              </ol>
+            }
+          </li>
+        }
+      </ul>
+    }
+  } @else if (services.error()) {
+    <app-error-state class="m-4" [error]="services.error()" (retry)="services.reload()" />
+  } @else {
+    <app-spinner />
+  }
+</section>

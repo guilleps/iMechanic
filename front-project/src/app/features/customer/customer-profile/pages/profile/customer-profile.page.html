@@ -1,0 +1,67 @@
+<app-page-header
+  title="Mi perfil"
+  subtitle="Tus datos se comparten con los talleres que te atienden."
+/>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card p-5">
+    <h2 class="section-title mb-4">Mis datos</h2>
+    @if (profile.hasValue()) {
+      <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4" novalidate>
+        @if (error(); as message) {
+          <app-alert>{{ message }}</app-alert>
+        }
+        <div class="grid gap-4 sm:grid-cols-2">
+          <app-form-field label="Nombre" for="firstName" [control]="form.controls.firstName">
+            <input
+              id="firstName"
+              class="input"
+              formControlName="firstName"
+              autocomplete="given-name"
+            />
+          </app-form-field>
+          <app-form-field label="Apellido" for="lastName" [control]="form.controls.lastName">
+            <input
+              id="lastName"
+              class="input"
+              formControlName="lastName"
+              autocomplete="family-name"
+            />
+          </app-form-field>
+          <app-form-field
+            label="DNI / documento"
+            for="documentNumber"
+            [control]="form.controls.documentNumber"
+            [optional]="true"
+          >
+            <input id="documentNumber" class="input" formControlName="documentNumber" />
+          </app-form-field>
+          <app-form-field
+            label="Teléfono"
+            for="phone"
+            [control]="form.controls.phone"
+            [optional]="true"
+          >
+            <input id="phone" type="tel" class="input" formControlName="phone" autocomplete="tel" />
+          </app-form-field>
+        </div>
+        <div>
+          <p class="label">Correo</p>
+          <p class="text-sm font-semibold break-all">{{ profile.value().email }}</p>
+        </div>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || form.pristine">
+          {{ saving() ? 'Guardando...' : 'Guardar cambios' }}
+        </button>
+      </form>
+    } @else if (profile.error()) {
+      <app-error-state [error]="profile.error()" (retry)="profile.reload()" />
+    } @else {
+      <app-spinner />
+    }
+  </section>
+
+  <section class="card p-5">
+    <h2 class="section-title mb-4">Cambiar contraseña</h2>
+    <app-change-password-form />
+  </section>
+</div>

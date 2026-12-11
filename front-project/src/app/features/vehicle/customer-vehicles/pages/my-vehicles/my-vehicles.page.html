@@ -1,0 +1,68 @@
+<app-page-header
+  title="Mis vehículos"
+  subtitle="Los talleres usan estos datos al recibir tu vehículo."
+>
+  <button type="button" class="btn btn-primary" (click)="openEditor(null)">
+    <app-icon name="plus" size="size-4" /> Agregar vehículo
+  </button>
+</app-page-header>
+
+@if (vehicles.hasValue()) {
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    @for (vehicle of vehicles.value(); track vehicle.id) {
+      <article class="card flex flex-col p-5">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <app-plate [plate]="vehicle.plate" />
+          <span class="chip">{{ vehicle.type | label: typeLabels }}</span>
+        </div>
+        <h3 class="text-lg font-bold">{{ vehicle.brand }} {{ vehicle.model }}</h3>
+        <p class="text-sm text-gray-500">
+          {{ vehicle.year ?? 'Año no indicado' }} · {{ vehicle.color ?? 'Color no indicado' }}
+        </p>
+        <div class="mt-auto flex gap-2 pt-4">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="openEditor(vehicle)">
+            <app-icon name="edit" size="size-4" /> Editar
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm text-brand-red"
+            (click)="archive(vehicle)"
+          >
+            <app-icon name="trash" size="size-4" /> Retirar
+          </button>
+        </div>
+      </article>
+    } @empty {
+      <div class="card col-span-full">
+        <app-empty-state
+          icon="car"
+          title="Aún no tienes vehículos"
+          message="Agrégalos para que el taller los encuentre por su placa."
+        >
+          <button type="button" class="btn btn-primary btn-sm" (click)="openEditor(null)">
+            Agregar vehículo
+          </button>
+        </app-empty-state>
+      </div>
+    }
+  </div>
+} @else if (vehicles.error()) {
+  <app-error-state [error]="vehicles.error()" (retry)="vehicles.reload()" />
+} @else {
+  <app-spinner />
+}
+
+@if (editing(); as edit) {
+  <app-modal
+    [title]="edit.vehicle ? 'Editar vehículo' : 'Agregar vehículo'"
+    (closed)="editing.set(null)"
+  >
+    <app-vehicle-form
+      [vehicle]="edit.vehicle"
+      [save]="edit.save"
+      [submitLabel]="edit.vehicle ? 'Guardar cambios' : 'Agregar vehículo'"
+      (saved)="onSaved($event, !edit.vehicle)"
+      (cancelled)="editing.set(null)"
+    />
+  </app-modal>
+}

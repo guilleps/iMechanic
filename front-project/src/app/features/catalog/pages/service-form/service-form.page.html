@@ -1,0 +1,123 @@
+<app-page-header
+  [title]="id() === null ? 'Nuevo servicio' : 'Editar servicio'"
+  subtitle="El precio y el checklist se copian a cada orden: cambiarlos no altera órdenes ya creadas."
+  [backLink]="urls.workshop.services"
+  backLabel="Servicios"
+/>
+
+@if (id() !== null && service.error()) {
+  <app-error-state [error]="service.error()" (retry)="service.reload()" />
+} @else if (id() !== null && !service.hasValue()) {
+  <app-spinner />
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" class="grid gap-6 lg:grid-cols-5" novalidate>
+    <section class="card space-y-4 p-5 lg:col-span-2">
+      <h2 class="section-title">Datos</h2>
+      @if (error(); as message) {
+        <app-alert>{{ message }}</app-alert>
+      }
+      <app-form-field label="Nombre" for="name" [control]="form.controls.name">
+        <input id="name" class="input" formControlName="name" placeholder="Cambio de aceite" />
+      </app-form-field>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <app-form-field label="Categoría" for="category" [control]="form.controls.category">
+          <select id="category" class="input" formControlName="category">
+            @for (item of categories; track item) {
+              <option [value]="item">{{ categoryLabels[item] }}</option>
+            }
+          </select>
+        </app-form-field>
+        <app-form-field label="Precio (S/)" for="basePrice" [control]="form.controls.basePrice">
+          <input
+            id="basePrice"
+            type="number"
+            min="0"
+            step="0.01"
+            inputmode="decimal"
+            class="input"
+            formControlName="basePrice"
+          />
+        </app-form-field>
+      </div>
+      <app-form-field
+        label="Descripción"
+        for="description"
+        [control]="form.controls.description"
+        [optional]="true"
+      >
+        <textarea id="description" rows="4" class="input" formControlName="description"></textarea>
+      </app-form-field>
+    </section>
+
+    <section class="card p-5 lg:col-span-3">
+      <div class="mb-1 flex items-center justify-between gap-2">
+        <h2 class="section-title">Checklist</h2>
+        <span class="text-xs text-gray-500">{{ steps.length }} / {{ maxSteps }}</span>
+      </div>
+      <p class="mb-4 text-sm text-gray-500">
+        Opcional. Si lo defines, el mecánico debe marcar cada paso antes de terminar el servicio.
+      </p>
+      <ol formArrayName="steps" class="space-y-2">
+        @for (step of steps.controls; track step; let i = $index, first = $first, last = $last) {
+          <li class="flex items-start gap-2">
+            <span class="mt-2.5 w-6 shrink-0 text-right text-sm font-semibold text-gray-400"
+              >{{ i + 1 }}.</span
+            >
+            <app-form-field class="flex-1" [control]="step">
+              <input class="input" [formControlName]="i" [attr.aria-label]="'Paso ' + (i + 1)" />
+            </app-form-field>
+            <div class="flex shrink-0 gap-1 pt-1">
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm px-2"
+                [disabled]="first"
+                (click)="moveStep(i, -1)"
+                aria-label="Subir paso"
+              >
+                <app-icon name="chevron-up" size="size-4" />
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm px-2"
+                [disabled]="last"
+                (click)="moveStep(i, 1)"
+                aria-label="Bajar paso"
+              >
+                <app-icon name="chevron-down" size="size-4" />
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm px-2 text-brand-red"
+                (click)="removeStep(i)"
+                aria-label="Quitar paso"
+              >
+                <app-icon name="trash" size="size-4" />
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li
+            class="rounded-lg border border-dashed border-gray-300 p-4 text-center text-sm text-gray-500"
+          >
+            Sin pasos: el mecánico solo marca el servicio como iniciado y terminado.
+          </li>
+        }
+      </ol>
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm mt-3"
+        [disabled]="steps.length >= maxSteps"
+        (click)="addStep()"
+      >
+        <app-icon name="plus" size="size-4" /> Agregar paso
+      </button>
+    </section>
+
+    <div class="flex justify-end gap-2 lg:col-span-5">
+      <a [routerLink]="urls.workshop.services" class="btn btn-secondary">Cancelar</a>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        {{ saving() ? 'Guardando...' : id() === null ? 'Crear servicio' : 'Guardar cambios' }}
+      </button>
+    </div>
+  </form>
+}
